@@ -437,6 +437,7 @@ int tls_tx_records(struct sock *sk, int flags)
 	/* Tx all ready records */
 	list_for_each_entry_safe(rec, tmp, &ctx->tx_list, list) {
 		if (READ_ONCE(rec->tx_ready)) {
+			smp_rmb();
 			if (flags == -1)
 				tx_flags = rec->tx_flags;
 			else
@@ -487,6 +488,7 @@ static void tls_encrypt_done(void *data, int err)
 	sge = sk_msg_elem(msg_en, msg_en->sg.curr);
 	sge->offset -= prot->prepend_size;
 	sge->length += prot->prepend_size;
+	smp_wmb();
 
 	/* Check if error is previously set on socket */
 	if (err || sk->sk_err) {
