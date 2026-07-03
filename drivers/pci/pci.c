@@ -6657,9 +6657,13 @@ static int of_pci_bus_find_domain_nr(struct device *parent)
 		 */
 		domain_nr = of_get_pci_domain_nr(parent->of_node);
 		if (domain_nr >= 0)
+#ifdef ENABLE_DOMAIN_CHECK
 			return ida_alloc_range(&pci_domain_nr_static_ida,
 					       domain_nr, domain_nr,
 					       GFP_KERNEL);
+#else
+			return domain_nr;
+#endif
 	}
 
 	/*
