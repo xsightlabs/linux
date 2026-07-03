@@ -1036,9 +1036,18 @@ static int mhuv2_rx_init(struct amba_device *adev, struct mhuv2 *mhu,
 		return -EINVAL;
 	}
 
+#ifndef CONFIG_ARCH_XSIGHTLABS
 	ret = devm_request_threaded_irq(dev, mhu->irq, NULL,
 					mhuv2_receiver_interrupt, IRQF_ONESHOT,
 					"mhuv2-rx", mhu);
+#else
+	/*
+	 * use hard irq for mhuv2-rx on Xsight platforms
+	 */
+	ret = devm_request_irq(dev, mhu->irq,
+			       mhuv2_receiver_interrupt, 0,
+			       "mhuv2-rx", mhu);
+#endif
 	if (ret) {
 		dev_err(dev, "Failed to request rx IRQ\n");
 		return ret;

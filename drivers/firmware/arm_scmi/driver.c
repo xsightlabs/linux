@@ -1236,6 +1236,12 @@ static void xfer_put(const struct scmi_protocol_handle *ph,
 	__scmi_xfer_put(&info->tx_minfo, xfer);
 }
 
+static bool force_yield(void)
+{
+	cond_resched();
+	return false;
+}
+
 static bool scmi_xfer_done_no_timeout(struct scmi_chan_info *cinfo,
 				      struct scmi_xfer *xfer, ktime_t stop,
 				      bool *ooo)
@@ -1248,7 +1254,7 @@ static bool scmi_xfer_done_no_timeout(struct scmi_chan_info *cinfo,
 	 */
 	return info->desc->ops->poll_done(cinfo, xfer) ||
 	       (*ooo = try_wait_for_completion(&xfer->done)) ||
-	       ktime_after(ktime_get(), stop);
+	       ktime_after(ktime_get(), stop) || force_yield();
 }
 
 static int scmi_wait_for_reply(struct device *dev, const struct scmi_desc *desc,
@@ -1276,8 +1282,8 @@ static int scmi_wait_for_reply(struct device *dev, const struct scmi_desc *desc,
 								  stop, &ooo));
 			if (!ooo && !info->desc->ops->poll_done(cinfo, xfer)) {
 				dev_err(dev,
-					"timed out in resp(caller: %pS) - polling\n",
-					(void *)_RET_IP_);
+					"timed out (%ums) in resp(caller: %pS) - polling\n",
+					timeout_ms, (void *)_RET_IP_);
 				ret = -ETIMEDOUT;
 				scmi_inc_count(info->dbg, XFERS_RESPONSE_POLLED_TIMEOUT);
 			}
@@ -1316,8 +1322,8 @@ static int scmi_wait_for_reply(struct device *dev, const struct scmi_desc *desc,
 		/* And we wait for the response. */
 		if (!wait_for_completion_timeout(&xfer->done,
 						 msecs_to_jiffies(timeout_ms))) {
-			dev_err(dev, "timed out in resp(caller: %pS)\n",
-				(void *)_RET_IP_);
+			dev_err(dev, "timed out (%ums) in resp(caller: %pS)\n",
+				timeout_ms, (void *)_RET_IP_);
 			ret = -ETIMEDOUT;
 			scmi_inc_count(info->dbg, XFERS_RESPONSE_TIMEOUT);
 		}
@@ -1522,8 +1528,8 @@ static int do_xfer_with_response(const struct scmi_protocol_handle *ph,
 	if (!ret) {
 		if (!wait_for_completion_timeout(xfer->async_done, timeout)) {
 			dev_err(ph->dev,
-				"timed out in delayed resp(caller: %pS)\n",
-				(void *)_RET_IP_);
+				"timed out (%ums) in delayed resp(caller: %pS)\n",
+				timeout, (void *)_RET_IP_);
 			ret = -ETIMEDOUT;
 		} else if (xfer->hdr.status) {
 			ret = scmi_to_linux_errno(xfer->hdr.status);

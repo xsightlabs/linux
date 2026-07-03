@@ -43,6 +43,8 @@ struct scmi_mailbox {
 
 static struct scmi_transport_core_operations *core;
 
+static void mailbox_clear_channel(struct scmi_chan_info *cinfo);
+
 static void tx_prepare(struct mbox_client *cl, void *m)
 {
 	struct scmi_mailbox *smbox = client_to_scmi_mailbox(cl);
@@ -245,6 +247,12 @@ static int mailbox_chan_setup(struct scmi_chan_info *cinfo, struct device *dev,
 	smbox->cinfo = cinfo;
 	mutex_init(&smbox->chan_lock);
 
+	if (tx)
+		cinfo->no_completion_irq = of_property_read_bool(cdev->of_node, "no-completion-irq");
+
+	if (!tx)
+		mailbox_clear_channel(cinfo);
+
 	return 0;
 }
 
@@ -368,7 +376,7 @@ static const struct scmi_transport_ops scmi_mailbox_ops = {
 
 static struct scmi_desc scmi_mailbox_desc = {
 	.ops = &scmi_mailbox_ops,
-	.max_rx_timeout_ms = 30, /* We may increase this if required */
+	.max_rx_timeout_ms = 50000, /* We may increase this if required */
 	.max_msg = 20, /* Limited by MBOX_TX_QUEUE_LEN */
 	.max_msg_size = SCMI_SHMEM_MAX_PAYLOAD_SIZE,
 };
