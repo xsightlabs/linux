@@ -39,6 +39,11 @@ module_param(disable_msipolling, bool, 0444);
 MODULE_PARM_DESC(disable_msipolling,
 	"Disable MSI-based polling for CMD_SYNC completion.");
 
+static bool enable_tcu_prefetch;
+module_param(enable_tcu_prefetch, bool, 0644);
+MODULE_PARM_DESC(enable_tcu_prefetch,
+	"Enable TCU prefetch (MMU-700 only).");
+
 static const struct iommu_ops arm_smmu_ops;
 static struct iommu_dirty_ops arm_smmu_dirty_ops;
 
@@ -1943,6 +1948,12 @@ void arm_smmu_make_cdtable_ste(struct arm_smmu_ste *target,
 			 0) |
 		FIELD_PREP(STRTAB_STE_1_EATS,
 			   ats_enabled ? STRTAB_STE_1_EATS_TRANS : 0));
+
+	if (enable_tcu_prefetch) {
+		/* Enable TCU prefetch (MMU-700) */
+		target->data[1] |= cpu_to_le64(FIELD_PREP(STRTAB_STE_1_PREFETCH,
+					STRTAB_STE_1_PREFETCH_FORWARD));
+	}
 
 	if ((smmu->features & ARM_SMMU_FEAT_ATTR_TYPES_OVR) &&
 	    s1dss == STRTAB_STE_1_S1DSS_BYPASS)
