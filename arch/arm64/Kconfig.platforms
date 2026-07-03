@@ -455,6 +455,11 @@ config ARCH_XGENE
 	help
 	  This enables support for AppliedMicro X-Gene SOC Family
 
+config ARCH_XSIGHTLABS
+	bool "XSightlabs E1 family"
+	help
+	  This enables support for XSightlabs E1 Family
+
 config ARCH_ZYNQMP
 	bool "Xilinx ZynqMP Family"
 	help
